@@ -25,11 +25,17 @@
         <div class="load-bar"><span id="load-bar"></span></div>
         <div class="load-text" id="load-text">ゲームを読み込んでいます…</div>
         <button id="start" class="start" hidden>はじめる</button>
+        <div class="save-io" id="save-io" hidden>
+            <span>セーブの引き継ぎ</span>
+            <button type="button" id="save-export">ファイルに書き出す</button>
+            <button type="button" id="save-import">ファイルから読み込む</button>
+        </div>
+        <div class="save-msg" id="save-msg" aria-live="polite"></div>
         <div class="load-help">
             <div class="help-keys"><b>キーボード</b>　↑↓←→ / WASD で選ぶ・Z / Enter で決定・X で戻る・C で息・Esc でメニュー</div>
             <div class="help-keys"><b>ゲームパッド</b>　十字キー・A 決定・B 戻る・Y 息・START メニュー</div>
             <div class="help-keys"><b>スマホ・タブレット</b>　画面の十字キーとボタン（横向きがおすすめ）</div>
-            <div class="note">セーブはこのブラウザーの中だけに残ります。BGM はブラウザー版には入っていません（効果音はあります）。</div>
+            <div class="note">セーブはこのブラウザーの中だけに残ります。機種変更や別のブラウザーへは「セーブの引き継ぎ」で移せます。BGM はブラウザー版には入っていません（効果音はあります）。</div>
         </div>
         <noscript><p>このゲームを遊ぶには JavaScript を有効にしてください。</p></noscript>
     </div>
