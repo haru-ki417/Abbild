@@ -42,6 +42,80 @@
     } catch { /* 保存が使えないブラウザーでも遊べる（セーブは残らない） */ }
   }
 
+  // ---- セーブの引き継ぎ（機種変更・別のブラウザーへ）。ゲームを始める前の画面で行う
+  const FORMAT = 'abbild-saves';
+  const okName = n => typeof n === 'string' && /^[A-Za-z0-9_\-][A-Za-z0-9_.\-]{0,63}$/.test(n);
+  const say = t => { const m = $('save-msg'); if (m) m.textContent = t; };
+
+  function currentSaves() {
+    const saves = {};
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith(SAVE)) saves[key.slice(SAVE.length)] = localStorage.getItem(key);
+      }
+    } catch { }
+    return saves;
+  }
+
+  function exportSaves() {
+    const saves = currentSaves(), n = Object.keys(saves).length;
+    if (!n) { say('まだセーブがありません。'); return; }
+    const d = new Date(), pad = v => String(v).padStart(2, '0');
+    const name = `abbild_saves_${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}.json`;
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ format: FORMAT, version: 1, exportedAt: d.toISOString(), saves })], { type: 'application/json' }));
+    const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    say(`${n} 個のセーブを ${name} に書き出しました。新しい端末のこの画面で「ファイルから読み込む」を押すと戻せます。`);
+  }
+
+  // 読み込むファイルを選ぶ → 中身を確かめる → 同じ名前のセーブがあれば、もう一度押したときだけ上書きする
+  let pending = null;
+  function pickFile() {
+    return new Promise(resolve => {
+      const input = document.createElement('input');
+      input.type = 'file'; input.accept = '.json,application/json';
+      input.addEventListener('change', async () => { const f = input.files && input.files[0]; try { resolve(f ? await f.text() : null); } catch { resolve(null); } });
+      input.addEventListener('cancel', () => resolve(null));
+      input.click();
+    });
+  }
+
+  function parseSaves(text) {
+    let o; try { o = JSON.parse(text); } catch { o = null; }
+    if (!o || o.format !== FORMAT || !o.saves || typeof o.saves !== 'object') return null;
+    const saves = {};
+    for (const [name, body] of Object.entries(o.saves)) {
+      if (!okName(name) || typeof body !== 'string') continue;
+      try { JSON.parse(body); saves[name] = body; } catch { /* こわれたセーブは読まない */ }
+    }
+    return saves;
+  }
+
+  async function applySaves(saves) {
+    let n = 0;
+    for (const [name, body] of Object.entries(saves)) {
+      try { localStorage.setItem(SAVE + name, body); } catch { say('このブラウザーに保存できませんでした（保存が許可されていないか、容量がいっぱいです）。'); return; }
+      await dotnet.invokeMethodAsync('PutSave', name, body);
+      n++;
+    }
+    say(`${n} 個のセーブを読み込みました。「はじめる」から続きを遊べます。`);
+  }
+
+  async function importSaves() {
+    const btn = $('save-import');
+    if (pending) { const s = pending; pending = null; btn.textContent = 'ファイルから読み込む'; await applySaves(s); return; }
+    const text = await pickFile();
+    if (text == null) return;
+    const saves = parseSaves(text);
+    if (!saves || !Object.keys(saves).length) { say('Abbild のセーブのファイルではないか、読めるセーブが入っていません。'); return; }
+    const now = currentSaves();
+    const clash = Object.keys(saves).filter(k => k in now && now[k] !== saves[k]);
+    if (!clash.length) { await applySaves(saves); return; }
+    pending = saves; btn.textContent = 'もう一度押すと上書きします';
+    say(`このブラウザーにある同じ名前のセーブ（${clash.length} 個）が、ファイルの中身で置きかわります。よければもう一度押してください。`);
+  }
+
   function tick() {
     try { dotnet.invokeMethod('TickDotNet'); } catch (e) { console.error(e); }
     requestAnimationFrame(tick);
@@ -105,6 +179,9 @@
       }
       setProgress(1, 1, '準備ができました');
       $('start').hidden = false;
+      $('save-io').hidden = false;
+      $('save-export').addEventListener('click', exportSaves);
+      $('save-import').addEventListener('click', () => importSaves().catch(e => say('読み込めませんでした。（' + (e && e.message ? e.message : e) + '）')));
       $('start').addEventListener('click', () => {
         $('loading').remove();
         bindPad(); bindButtons();
