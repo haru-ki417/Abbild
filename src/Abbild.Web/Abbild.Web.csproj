@@ -40,7 +40,7 @@
     <PackageReference Include="nkast.Xna.Framework.Storage" Version="4.3.9001" />
     <PackageReference Include="nkast.Xna.Framework.XR" Version="4.3.9001" />
     <PackageReference Include="nkast.Kni.Platform.Blazor.GL" Version="4.3.9001" />
-    <PackageReference Include="FontStashSharp.Kni" Version="1.6.1" />
+    <PackageReference Include="FontStashSharp.Kni" Version="1.6.2" />
     <PackageReference Include="NVorbis" Version="0.10.5" />
   </ItemGroup>
 
